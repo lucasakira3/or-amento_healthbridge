@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Bridge — Emissão de Orçamentos</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <img src="assets/logo.png" alt="Health Bridge" class="logo-img">
+  <p>Engenharia clínica para conectar saúde e tecnologia — Emissão de Orçamentos</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="novo">Novo Orçamento</button>
+  <button class="tab-btn" data-tab="historico">Histórico</button>
+</nav>
+
+<!-- ABA: NOVO ORÇAMENTO -->
+<section id="tab-novo" class="tab-panel active">
+  <form id="form-orcamento">
+    <input type="hidden" id="orcamento-id">
+
+    <div class="card" style="display:flex; align-items:flex-start;">
+      <div>
+        <h2 style="border:none; margin:0;">Orçamento</h2>
+      </div>
+      <div class="orcamento-numero">
+        <div class="numero" id="campo-numero">ORC-0001</div>
+        <div class="data" id="campo-data">--/--/----</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dados do Cliente</h2>
+      <div class="form-grid cols-2">
+        <label>Nome / Razão Social
+          <input type="text" id="cliente-nome" required>
+        </label>
+        <label>CNPJ / CPF
+          <input type="text" id="cliente-doc">
+        </label>
+        <label>Contato (telefone / e-mail)
+          <input type="text" id="cliente-contato">
+        </label>
+        <label style="grid-column: 1 / -1;">Endereço
+          <input type="text" id="cliente-endereco" placeholder="Rua, número, bairro, cidade - UF">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dados do Equipamento</h2>
+      <div class="form-grid">
+        <label>Tipo de equipamento
+          <input type="text" id="equip-tipo" placeholder="Ex: Monitor multiparâmetro">
+        </label>
+        <label>Marca
+          <input type="text" id="equip-marca">
+        </label>
+        <label>Modelo
+          <input type="text" id="equip-modelo">
+        </label>
+        <label>Nº de série / patrimônio
+          <input type="text" id="equip-serie">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Itens do Orçamento</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th class="col-qtd">Qtd.</th>
+            <th class="col-valor">Valor unit. (R$)</th>
+            <th class="col-total">Total (R$)</th>
+            <th class="col-acao"></th>
+          </tr>
+        </thead>
+        <tbody id="itens-tbody">
+          <!-- linhas de itens geradas via JS -->
+        </tbody>
+        <tfoot>
+          <tr class="linha-total-geral">
+            <td colspan="3" style="text-align:right;">Total geral</td>
+            <td id="total-geral" class="col-total">R$ 0,00</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <button type="button" id="btn-add-item" class="btn-add-item">+ adicionar item</button>
+    </div>
+
+    <div class="card">
+      <h2>Condições Comerciais</h2>
+      <div class="form-grid">
+        <label>Validade da proposta (dias)
+          <input type="number" id="cond-validade" min="1" value="15">
+        </label>
+        <label>Forma de pagamento
+          <input type="text" id="cond-pagamento" placeholder="Ex: 50% entrada + 50% na entrega">
+        </label>
+        <label>Prazo de execução
+          <input type="text" id="cond-prazo" placeholder="Ex: 5 dias úteis">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Observações</h2>
+      <label>
+        <textarea id="observacoes" placeholder="Informações adicionais para o cliente..."></textarea>
+      </label>
+    </div>
+
+    <div class="acoes-form">
+      <button type="button" id="btn-novo" class="btn btn-secondary">Novo orçamento</button>
+      <button type="button" id="btn-salvar" class="btn btn-primary">Salvar no histórico</button>
+      <button type="button" id="btn-pdf" class="btn btn-accent">Gerar PDF</button>
+    </div>
+  </form>
+</section>
+
+<!-- ABA: HISTÓRICO -->
+<section id="tab-historico" class="tab-panel">
+  <div class="card">
+    <div class="historico-toolbar">
+      <input type="text" id="busca-historico" placeholder="Buscar por número ou cliente...">
+    </div>
+    <table id="tabela-historico">
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Cliente</th>
+          <th>Data</th>
+          <th>Valor total</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="historico-tbody">
+      </tbody>
+    </table>
+    <div id="historico-vazio" class="estado-vazio" style="display:none;">
+      Nenhum orçamento salvo ainda.
+    </div>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<!-- jsPDF + autotable (CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script src="js/storage.js"></script>
+<script src="js/orcamento.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/historico.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
