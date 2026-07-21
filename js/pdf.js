@@ -130,7 +130,7 @@ const PDF = (() => {
         "",
         "",
         { content: "Total geral", styles: { halign: "right" } },
-        { content: moeda(total), styles: { halign: "right" } },
+        { content: moeda(total), styles: { halign: "right", textColor: COR_VERDE_ESCURO } },
       ]],
       theme: "grid",
       headStyles: {
@@ -159,11 +159,11 @@ const PDF = (() => {
 
   function desenharCondicoes(doc, y, orc) {
     const altura = 28;
-    doc.setDrawColor(...COR_VERDE_ESCURO);
+    doc.setDrawColor(...COR_AZUL_MEDIO);
     doc.setLineWidth(0.5);
     doc.roundedRect(MARGEM, y, LARGURA_UTIL, altura, 2, 2);
 
-    doc.setTextColor(...COR_VERDE_ESCURO);
+    doc.setTextColor(...COR_AZUL_ESCURO);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("Condições Comerciais", MARGEM + 5, y + 7);

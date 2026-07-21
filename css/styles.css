@@ -10,6 +10,10 @@
   --texto-principal: #1E2A33;
   --branco: #FFFFFF;
 
+  --font-display: "Sora", "Segoe UI", Arial, sans-serif;
+  --font-body: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+
   --sombra: 0 2px 8px rgba(22, 76, 130, 0.08);
   --raio: 8px;
 }
@@ -20,7 +24,7 @@
 
 body {
   margin: 0;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-body);
   background: var(--cinza-fundo);
   color: var(--texto-principal);
 }
@@ -62,6 +66,7 @@ body {
   border: none;
   background: none;
   padding: 14px 20px;
+  font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--cinza-texto);
@@ -76,7 +81,7 @@ body {
 
 .tab-btn.active {
   color: var(--azul-escuro);
-  border-bottom-color: var(--verde-claro);
+  border-bottom-color: var(--azul-escuro);
 }
 
 .tab-panel {
@@ -101,26 +106,58 @@ body {
 }
 
 .card h2 {
+  font-family: var(--font-display);
   font-size: 1rem;
+  font-weight: 600;
   color: var(--azul-escuro);
   margin: 0 0 16px;
   padding-bottom: 8px;
   border-bottom: 2px solid var(--cinza-fundo);
 }
 
+/* Cards de maior importância: cliente e itens */
+.card--primary {
+  border-left: 4px solid var(--azul-medio);
+}
+
+/* Cards de apoio: recuam visualmente em relação aos primários */
+.card--muted {
+  box-shadow: none;
+}
+
+.card-orcamento-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulo-limpo {
+  border: none !important;
+  margin: 0 !important;
+  padding-bottom: 0 !important;
+}
+
 .orcamento-numero {
-  margin-left: auto;
   text-align: right;
+  background: linear-gradient(135deg, rgba(27, 117, 180, 0.08), rgba(22, 76, 130, 0.03));
+  border: 1px solid rgba(27, 117, 180, 0.25);
+  border-radius: 6px;
+  padding: 8px 16px;
 }
 
 .orcamento-numero .numero {
-  font-size: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
   font-weight: 700;
+  color: var(--azul-escuro);
+  letter-spacing: 0.3px;
 }
 
 .orcamento-numero .data {
-  font-size: 0.8rem;
-  opacity: 0.9;
+  font-size: 0.78rem;
+  color: var(--cinza-texto);
+  margin-top: 2px;
 }
 
 /* Formulários */
@@ -132,6 +169,10 @@ body {
 
 .form-grid.cols-2 {
   grid-template-columns: repeat(2, 1fr);
+}
+
+.col-span-full {
+  grid-column: 1 / -1;
 }
 
 label {
@@ -189,6 +230,19 @@ tbody td {
 
 tbody td input {
   width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 4px;
+}
+
+tbody td input:hover {
+  background: var(--cinza-fundo);
+}
+
+tbody td input:focus {
+  background: var(--branco);
+  border-color: var(--azul-medio);
+  box-shadow: 0 0 0 3px rgba(27, 117, 180, 0.15);
 }
 
 .col-qtd { width: 90px; }
@@ -201,6 +255,12 @@ tbody td input {
   color: var(--azul-escuro);
   border-top: 2px solid var(--azul-medio);
   border-bottom: none;
+}
+
+#total-geral {
+  font-family: var(--font-mono);
+  color: var(--verde-escuro);
+  font-size: 1.02rem;
 }
 
 .btn-remover-item {
