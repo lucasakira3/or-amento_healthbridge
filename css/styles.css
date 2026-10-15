@@ -152,6 +152,24 @@ body {
   font-weight: 700;
   color: var(--azul-escuro);
   letter-spacing: 0.3px;
+  width: 14ch;
+  padding: 2px 4px;
+  margin-right: -4px;
+  text-align: right;
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  cursor: text;
+}
+
+.orcamento-numero .numero:hover {
+  border-color: rgba(27, 117, 180, 0.45);
+}
+
+.orcamento-numero .numero:focus {
+  background: var(--branco);
+  border-style: solid;
+  border-color: var(--azul-medio);
 }
 
 .orcamento-numero .data {
@@ -383,6 +401,70 @@ tbody td input:focus {
   padding: 40px 0;
 }
 
+/* Ordem de Serviço */
+.form-grid-textos {
+  margin-top: 14px;
+}
+
+.dica {
+  font-size: 0.8rem;
+  color: var(--cinza-texto);
+  margin: 8px 0 0;
+}
+
+.assinaturas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.assinatura {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assinatura-canvas {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  border: 1px dashed var(--azul-medio);
+  border-radius: 6px;
+  background: var(--branco);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.assinatura-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--azul-escuro);
+}
+
+.assinatura-nome-info {
+  font-size: 0.78rem;
+  color: var(--cinza-texto);
+  margin: 0;
+}
+
+.lista-os {
+  margin-top: 32px;
+}
+
+#os-tabela th {
+  background: var(--azul-escuro);
+}
+
+#os-tabela td.acoes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 /* Toast */
 #toast {
   position: fixed;
@@ -411,7 +493,7 @@ tbody td input:focus {
 }
 
 @media (max-width: 720px) {
-  .form-grid, .form-grid.cols-2 {
+  .form-grid, .form-grid.cols-2, .assinaturas {
     grid-template-columns: 1fr;
   }
   .tab-panel {

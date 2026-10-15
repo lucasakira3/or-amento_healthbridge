@@ -12,6 +12,9 @@ const App = (() => {
     if (nome === "historico") {
       Historico.renderizar(document.getElementById("busca-historico").value);
     }
+    if (nome === "os") {
+      OrdemServico.aoAbrirAba();
+    }
   }
 
   function avisar(mensagem, erro = false) {
@@ -30,12 +33,10 @@ const App = (() => {
       avisar(erro, true);
       return null;
     }
-    const jaExistia = !!Storage.obterPorId(orc.id);
     Storage.salvar(orc);
-    if (!jaExistia) {
-      Storage.confirmarUsoNumero(orc.numero);
-    }
+    Storage.confirmarUsoNumero(orc.numero);
     document.getElementById("orcamento-id").value = orc.id;
+    document.getElementById("campo-numero").value = orc.numero;
     return orc;
   }
 
@@ -65,6 +66,7 @@ const App = (() => {
     });
 
     Orcamento.novo();
+    OrdemServico.iniciar();
   }
 
   return { irParaAba, avisar, iniciar };

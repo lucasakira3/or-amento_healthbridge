@@ -19,6 +19,7 @@
 <nav class="tabs">
   <button class="tab-btn active" data-tab="novo">Novo Orçamento</button>
   <button class="tab-btn" data-tab="historico">Histórico</button>
+  <button class="tab-btn" data-tab="os">Ordem de Serviço</button>
 </nav>
 
 <!-- ABA: NOVO ORÇAMENTO -->
@@ -29,7 +30,7 @@
     <div class="card card-orcamento-header">
       <h2 class="titulo-limpo">Orçamento</h2>
       <div class="orcamento-numero">
-        <div class="numero" id="campo-numero">ORC-0001</div>
+        <input type="text" class="numero" id="campo-numero" value="ORC-0001" title="Clique para editar o número" aria-label="Número do orçamento">
         <div class="data" id="campo-data">--/--/----</div>
       </div>
     </div>
@@ -151,6 +152,195 @@
   </div>
 </section>
 
+<!-- ABA: ORDEM DE SERVIÇO -->
+<section id="tab-os" class="tab-panel">
+  <form id="form-os">
+    <input type="hidden" id="os-id">
+
+    <div class="card card-orcamento-header">
+      <h2 class="titulo-limpo">Ordem de Serviço</h2>
+      <div class="orcamento-numero">
+        <input type="text" class="numero" id="os-numero" value="OS-0001" title="Clique para editar o número" aria-label="Número da ordem de serviço">
+        <div class="data" id="os-data">--/--/----</div>
+      </div>
+    </div>
+
+    <div class="card card--muted">
+      <h2>Vincular a um orçamento (opcional)</h2>
+      <label>Preencher cliente, equipamento e itens a partir de um orçamento salvo
+        <select id="os-orcamento">
+          <option value="">— Nenhum —</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card card--primary">
+      <h2>Dados do Cliente</h2>
+      <div class="form-grid cols-2">
+        <label>Nome / Razão Social
+          <input type="text" id="os-cliente-nome" required>
+        </label>
+        <label>CNPJ / CPF
+          <input type="text" id="os-cliente-doc">
+        </label>
+        <label>Contato (telefone / e-mail)
+          <input type="text" id="os-cliente-contato">
+        </label>
+        <label class="col-span-full">Endereço
+          <input type="text" id="os-cliente-endereco" placeholder="Rua, número, bairro, cidade - UF">
+        </label>
+      </div>
+    </div>
+
+    <div class="card card--muted">
+      <h2>Dados do Equipamento</h2>
+      <div class="form-grid">
+        <label>Tipo de equipamento
+          <input type="text" id="os-equip-tipo" placeholder="Ex: Monitor multiparâmetro">
+        </label>
+        <label>Marca
+          <input type="text" id="os-equip-marca">
+        </label>
+        <label>Modelo
+          <input type="text" id="os-equip-modelo">
+        </label>
+        <label>Nº de série / patrimônio
+          <input type="text" id="os-equip-serie">
+        </label>
+      </div>
+    </div>
+
+    <div class="card card--primary">
+      <h2>Atendimento</h2>
+      <div class="form-grid">
+        <label>Tipo de serviço
+          <select id="os-tipo-servico">
+            <option>Manutenção corretiva</option>
+            <option>Manutenção preventiva</option>
+            <option>Calibração</option>
+            <option>Instalação</option>
+            <option>Treinamento</option>
+            <option>Outro</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="os-status">
+            <option>Aberta</option>
+            <option>Em andamento</option>
+            <option>Aguardando peça</option>
+            <option>Concluída</option>
+          </select>
+        </label>
+        <label>Técnico responsável
+          <input type="text" id="os-tecnico">
+        </label>
+        <label>Início do atendimento
+          <input type="datetime-local" id="os-inicio">
+        </label>
+        <label>Término do atendimento
+          <input type="datetime-local" id="os-termino">
+        </label>
+      </div>
+      <div class="form-grid cols-2 form-grid-textos">
+        <label>Defeito relatado
+          <textarea id="os-defeito" placeholder="Problema informado pelo cliente..."></textarea>
+        </label>
+        <label>Diagnóstico / Serviço executado
+          <textarea id="os-servico" placeholder="O que foi verificado e realizado..."></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="card card--muted">
+      <h2>Peças e Serviços Utilizados</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th class="col-qtd">Qtd.</th>
+            <th class="col-valor">Valor unit. (R$)</th>
+            <th class="col-total">Total (R$)</th>
+            <th class="col-acao"></th>
+          </tr>
+        </thead>
+        <tbody id="os-itens-tbody">
+          <!-- linhas de itens geradas via JS -->
+        </tbody>
+        <tfoot>
+          <tr class="linha-total-geral">
+            <td colspan="3" style="text-align:right;">Total geral</td>
+            <td id="os-total-geral" class="col-total">R$ 0,00</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <button type="button" id="os-btn-add-item" class="btn-add-item">+ adicionar item</button>
+      <p class="dica">Se todos os valores ficarem zerados, o PDF mostra só descrição e quantidade.</p>
+    </div>
+
+    <div class="card card--muted">
+      <h2>Observações</h2>
+      <label>
+        <textarea id="os-observacoes" placeholder="Informações adicionais..."></textarea>
+      </label>
+    </div>
+
+    <div class="card card--primary">
+      <h2>Assinaturas</h2>
+      <p class="dica">Assine com o mouse ou com o dedo (celular/tablet). Se deixar em branco, o PDF sai com a linha para assinatura à mão.</p>
+      <div class="assinaturas">
+        <div class="assinatura">
+          <canvas id="os-ass-tecnico" class="assinatura-canvas" width="600" height="200"></canvas>
+          <div class="assinatura-rodape">
+            <span>Técnico responsável — Health Bridge</span>
+            <button type="button" class="btn-icone" data-limpar="tecnico">Limpar</button>
+          </div>
+          <p class="assinatura-nome-info">O nome impresso é o do campo <strong>Técnico responsável</strong>.</p>
+        </div>
+        <div class="assinatura">
+          <canvas id="os-ass-cliente" class="assinatura-canvas" width="600" height="200"></canvas>
+          <div class="assinatura-rodape">
+            <span>Cliente / Responsável pelo recebimento</span>
+            <button type="button" class="btn-icone" data-limpar="cliente">Limpar</button>
+          </div>
+          <label>Nome de quem assina pelo cliente
+            <input type="text" id="os-responsavel-cliente">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="acoes-form">
+      <button type="button" id="os-btn-novo" class="btn btn-secondary">Nova OS</button>
+      <button type="button" id="os-btn-salvar" class="btn btn-primary">Salvar OS</button>
+      <button type="button" id="os-btn-pdf" class="btn btn-accent">Gerar PDF</button>
+    </div>
+  </form>
+
+  <div class="card lista-os">
+    <h2>Ordens de Serviço salvas</h2>
+    <div class="historico-toolbar">
+      <input type="text" id="os-busca" placeholder="Buscar por número ou cliente...">
+    </div>
+    <table id="os-tabela" class="tabela-lista">
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Cliente</th>
+          <th>Data</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="os-tbody">
+      </tbody>
+    </table>
+    <div id="os-vazio" class="estado-vazio">
+      Nenhuma ordem de serviço salva ainda.
+    </div>
+  </div>
+</section>
+
 <div id="toast"></div>
 
 <!-- jsPDF + autotable (CDN) -->
@@ -161,6 +351,7 @@
 <script src="js/orcamento.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/historico.js"></script>
+<script src="js/ordem-servico.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

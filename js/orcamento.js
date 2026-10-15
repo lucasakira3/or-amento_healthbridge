@@ -56,7 +56,7 @@ const Orcamento = (() => {
     limparItens();
     criarLinhaItem();
     campoId.value = "";
-    campoNumero.textContent = Storage.proximoNumero();
+    campoNumero.value = Storage.proximoNumero();
     campoData.textContent = formatarDataBR(new Date().toISOString().slice(0, 10));
     document.getElementById("cond-validade").value = 15;
   }
@@ -74,7 +74,7 @@ const Orcamento = (() => {
 
     return {
       id: campoId.value || Storage.gerarId(),
-      numero: campoNumero.textContent,
+      numero: Storage.formatarNumero(campoNumero.value),
       dataCriacao: new Date().toISOString().slice(0, 10),
       cliente: {
         nome: document.getElementById("cliente-nome").value.trim(),
@@ -103,6 +103,8 @@ const Orcamento = (() => {
   }
 
   function validar(orc) {
+    if (!orc.numero) return "Informe o número do orçamento.";
+    if (Storage.numeroEmUso(orc.numero, orc.id)) return `Já existe um orçamento com o número ${orc.numero}.`;
     if (!orc.cliente.nome) return "Informe o nome do cliente.";
     if (orc.itens.length === 0) return "Adicione ao menos um item ao orçamento.";
     return null;
@@ -111,7 +113,7 @@ const Orcamento = (() => {
   function carregar(orc) {
     limparItens();
     campoId.value = orc.id;
-    campoNumero.textContent = orc.numero;
+    campoNumero.value = orc.numero;
     campoData.textContent = formatarDataBR(orc.dataCriacao);
 
     document.getElementById("cliente-nome").value = orc.cliente.nome || "";
@@ -139,7 +141,7 @@ const Orcamento = (() => {
   function carregarComoDuplicata(orc) {
     carregar(orc);
     campoId.value = "";
-    campoNumero.textContent = Storage.proximoNumero();
+    campoNumero.value = Storage.proximoNumero();
     campoData.textContent = formatarDataBR(new Date().toISOString().slice(0, 10));
   }
 

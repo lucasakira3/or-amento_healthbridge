@@ -15,14 +15,20 @@ const PDF = (() => {
   const LOGO_ASPECT = 2108 / 1587;
   let logoDataUrlPromise = null;
 
+  // O logo ocupa ~24 mm de largura no PDF; 480 px já dá ~500 dpi e mantém o arquivo leve.
+  const LOGO_LARGURA_MAX_PX = 480;
+
   function carregarImagemComoDataURL(url) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
+        const escala = Math.min(1, LOGO_LARGURA_MAX_PX / img.naturalWidth);
         const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        canvas.getContext("2d").drawImage(img, 0, 0);
+        canvas.width = Math.round(img.naturalWidth * escala);
+        canvas.height = Math.round(img.naturalHeight * escala);
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL("image/png"));
       };
       img.onerror = reject;
@@ -35,6 +41,11 @@ const PDF = (() => {
     return logoDataUrlPromise;
   }
 
+  // O número é editável; troca caracteres que não podem aparecer em nome de arquivo.
+  function nomeArquivo(numero) {
+    return String(numero).replace(/[\\/:*?"<>|]+/g, "-") + ".pdf";
+  }
+
   function moeda(valor) {
     return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
@@ -44,14 +55,20 @@ const PDF = (() => {
     return `${dia}/${mes}/${ano}`;
   }
 
-  function desenharCabecalho(doc, orc, logoDataUrl) {
+  function dataHoraBR(isoDataHora) {
+    if (!isoDataHora) return "";
+    const [data, hora] = isoDataHora.split("T");
+    return hora ? `${dataBR(data)} ${hora.slice(0, 5)}` : dataBR(data);
+  }
+
+  function desenharCabecalho(doc, orc, logoDataUrl, titulo) {
     const imgAltura = 18;
     const imgLargura = imgAltura * LOGO_ASPECT;
     const logoX = MARGEM;
     const logoY = 7;
 
     if (logoDataUrl) {
-      doc.addImage(logoDataUrl, "PNG", logoX, logoY, imgLargura, imgAltura);
+      doc.addImage(logoDataUrl, "PNG", logoX, logoY, imgLargura, imgAltura, "logo", "FAST");
     }
 
     doc.setTextColor(...COR_CINZA_TEXTO);
@@ -59,14 +76,23 @@ const PDF = (() => {
     doc.setFontSize(9);
     doc.text("Engenharia clínica para conectar saúde e tecnologia", logoX + imgLargura + 8, logoY + imgAltura / 2 + 1.5);
 
+    let yNumero = 13;
+    if (titulo) {
+      doc.setTextColor(...COR_VERDE_ESCURO);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text(titulo, LARGURA_PAGINA - MARGEM, 10, { align: "right" });
+      yNumero = 16;
+    }
+
     doc.setTextColor(...COR_AZUL_ESCURO);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text(orc.numero, LARGURA_PAGINA - MARGEM, 13, { align: "right" });
+    doc.text(orc.numero, LARGURA_PAGINA - MARGEM, yNumero, { align: "right" });
     doc.setTextColor(...COR_CINZA_TEXTO);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text("Data: " + dataBR(orc.dataCriacao), LARGURA_PAGINA - MARGEM, 19.5, { align: "right" });
+    doc.text("Data: " + dataBR(orc.dataCriacao), LARGURA_PAGINA - MARGEM, yNumero + 6.5, { align: "right" });
 
     doc.setDrawColor(...COR_VERDE_CLARO);
     doc.setLineWidth(1);
@@ -203,16 +229,42 @@ const PDF = (() => {
     return y + 6 + linhas.length * 5;
   }
 
-  function desenharRodape(doc) {
+  // avisoExtra: linha opcional exibida acima da identificação da empresa (ex.: garantia da OS).
+  function desenharRodape(doc, avisoExtra) {
     const alturaPagina = doc.internal.pageSize.getHeight();
     doc.setDrawColor(...COR_VERDE_CLARO);
     doc.setLineWidth(1.2);
     doc.line(MARGEM, alturaPagina - 16, LARGURA_PAGINA - MARGEM, alturaPagina - 16);
 
+    let yEmpresa = alturaPagina - 10;
+    if (avisoExtra) {
+      doc.setTextColor(...COR_VERDE_ESCURO);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text(avisoExtra, MARGEM, alturaPagina - 10.5);
+      yEmpresa = alturaPagina - 6;
+    }
+
     doc.setTextColor(...COR_CINZA_TEXTO);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text("Health Bridge — Engenharia Clínica  |  healthbridge.com.br", MARGEM, alturaPagina - 10);
+    doc.text("Health Bridge — Engenharia Clínica  |  healthbridge.com.br", MARGEM, yEmpresa);
+  }
+
+  const GARANTIA_MESES = 3;
+
+  // Soma meses a uma data ISO; se o dia não existir no mês final (ex.: 31/11), usa o último dia do mês.
+  function somarMeses(iso, meses) {
+    const [ano, mes, dia] = iso.split("-").map(Number);
+    const ultimoDia = new Date(ano, mes - 1 + meses + 1, 0).getDate();
+    const fim = new Date(ano, mes - 1 + meses, Math.min(dia, ultimoDia));
+    const pad = n => String(n).padStart(2, "0");
+    return `${fim.getFullYear()}-${pad(fim.getMonth() + 1)}-${pad(fim.getDate())}`;
+  }
+
+  function textoGarantia(os) {
+    const ate = dataBR(somarMeses(os.dataCriacao, GARANTIA_MESES));
+    return `Serviço com garantia de ${GARANTIA_MESES} meses a partir da data de emissão da OS (válida até ${ate}).`;
   }
 
   async function gerarDocumento(orc) {
@@ -255,8 +307,198 @@ const PDF = (() => {
 
   async function baixar(orc) {
     const doc = await gerarDocumento(orc);
-    doc.save(`${orc.numero}.pdf`);
+    doc.save(nomeArquivo(orc.numero));
   }
 
-  return { gerarDocumento, baixar };
+  // ---------- Ordem de Serviço ----------
+
+  // Limite inferior do conteúdo, deixando espaço para o rodapé.
+  function limiteConteudo(doc) {
+    return doc.internal.pageSize.getHeight() - 26;
+  }
+
+  function garantirEspaco(doc, y, altura) {
+    if (y + altura <= limiteConteudo(doc)) return y;
+    doc.addPage();
+    return 20;
+  }
+
+  function desenharSecaoTexto(doc, y, titulo, texto) {
+    if (!texto) return y;
+    y = garantirEspaco(doc, y, 16);
+    doc.setTextColor(...COR_AZUL_ESCURO);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(titulo, MARGEM, y);
+    doc.setDrawColor(...COR_AZUL_MEDIO);
+    doc.setLineWidth(0.4);
+    doc.line(MARGEM, y + 1.5, LARGURA_PAGINA - MARGEM, y + 1.5);
+
+    doc.setTextColor(...COR_TEXTO);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    let linhaY = y + 7;
+    doc.splitTextToSize(texto, LARGURA_UTIL).forEach(linha => {
+      linhaY = garantirEspaco(doc, linhaY, 5);
+      doc.setTextColor(...COR_TEXTO);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(linha, MARGEM, linhaY);
+      linhaY += 5;
+    });
+    return linhaY + 5;
+  }
+
+  function desenharTabelaPecas(doc, y, os) {
+    if (!os.itens || os.itens.length === 0) return y;
+    const total = os.itens.reduce((soma, item) => soma + item.quantidade * item.valorUnitario, 0);
+    const comValores = total > 0;
+
+    y = garantirEspaco(doc, y, 20);
+    doc.setTextColor(...COR_AZUL_ESCURO);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Peças e Serviços Utilizados", MARGEM, y);
+
+    const head = comValores ? [["Descrição", "Qtd.", "Valor unit.", "Total"]] : [["Descrição", "Qtd."]];
+    const body = os.itens.map(item => comValores
+      ? [item.descricao, String(item.quantidade), moeda(item.valorUnitario), moeda(item.quantidade * item.valorUnitario)]
+      : [item.descricao, String(item.quantidade)]);
+    const foot = comValores ? [[
+      "",
+      "",
+      { content: "Total geral", styles: { halign: "right" } },
+      { content: moeda(total), styles: { halign: "right", textColor: COR_VERDE_ESCURO } },
+    ]] : undefined;
+
+    doc.autoTable({
+      startY: y + 3,
+      margin: { left: MARGEM, right: MARGEM, bottom: 26 },
+      head,
+      body,
+      foot,
+      showFoot: "lastPage",
+      theme: "grid",
+      headStyles: { fillColor: COR_AZUL_MEDIO, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 9 },
+      footStyles: { fillColor: [244, 246, 248], textColor: COR_AZUL_ESCURO, fontStyle: "bold", fontSize: 9.5 },
+      bodyStyles: { fontSize: 9, textColor: COR_TEXTO },
+      columnStyles: {
+        0: { cellWidth: "auto" },
+        1: { cellWidth: 18, halign: "right" },
+        2: { cellWidth: 30, halign: "right" },
+        3: { cellWidth: 30, halign: "right" },
+      },
+    });
+
+    return doc.lastAutoTable.finalY + 10;
+  }
+
+  function desenharAssinaturas(doc, y, os) {
+    const alturaBloco = 54;
+    let yBloco = limiteConteudo(doc) - alturaBloco;
+    if (y > yBloco) {
+      doc.addPage();
+      yBloco = limiteConteudo(doc) - alturaBloco;
+    }
+
+    doc.setTextColor(...COR_CINZA_TEXTO);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    const declaracao = "Pelas assinaturas abaixo, as partes confirmam a execução do serviço descrito nesta ordem " +
+      "e o recebimento do equipamento nas condições informadas.";
+    doc.text(doc.splitTextToSize(declaracao, LARGURA_UTIL), MARGEM, yBloco + 4);
+
+    const espaco = 16;
+    const larguraColuna = (LARGURA_UTIL - espaco) / 2;
+    const yLinha = yBloco + 40;
+    const imgLargura = 60;
+    const imgAltura = imgLargura / 3; // o quadro de assinatura tem proporção 3:1
+
+    [
+      { x: MARGEM, img: os.assinaturaTecnico, nome: os.tecnico, rotulo: "Técnico responsável — Health Bridge" },
+      { x: MARGEM + larguraColuna + espaco, img: os.assinaturaCliente, nome: os.responsavelCliente, rotulo: "Cliente / Responsável pelo recebimento" },
+    ].forEach(({ x, img, nome, rotulo }) => {
+      const centro = x + larguraColuna / 2;
+      if (img) {
+        doc.addImage(img, "PNG", centro - imgLargura / 2, yLinha - imgAltura - 1, imgLargura, imgAltura, undefined, "FAST");
+      }
+      doc.setDrawColor(...COR_TEXTO);
+      doc.setLineWidth(0.3);
+      doc.line(x, yLinha, x + larguraColuna, yLinha);
+
+      doc.setTextColor(...COR_TEXTO);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      if (nome) doc.text(nome, centro, yLinha + 5, { align: "center" });
+
+      doc.setTextColor(...COR_CINZA_TEXTO);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(rotulo, centro, yLinha + (nome ? 10 : 5), { align: "center" });
+    });
+  }
+
+  async function gerarDocumentoOS(os) {
+    const logoDataUrl = await obterLogoDataUrl().catch(() => null);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+
+    let y = desenharCabecalho(doc, os, logoDataUrl, "ORDEM DE SERVIÇO");
+
+    y = desenharBlocoDuasColunas(doc, y, {
+      titulo: "Cliente",
+      linhas: [
+        ["Nome", os.cliente.nome],
+        ["CNPJ/CPF", os.cliente.cnpjCpf],
+        ["Contato", os.cliente.contato],
+        ["Endereço", os.cliente.endereco],
+      ],
+    }, {
+      titulo: "Equipamento",
+      linhas: [
+        ["Tipo", os.equipamento.tipo],
+        ["Marca", os.equipamento.marca],
+        ["Modelo", os.equipamento.modelo],
+        ["Nº série/patr.", os.equipamento.numeroSerie],
+      ],
+    });
+
+    y = desenharBlocoDuasColunas(doc, y, {
+      titulo: "Atendimento",
+      linhas: [
+        ["Tipo de serviço", os.tipoServico],
+        ["Status", os.status],
+        ["Técnico", os.tecnico],
+        ["Ref. orçamento", os.orcamentoNumero],
+      ],
+    }, {
+      titulo: "Período",
+      linhas: [
+        ["Início", dataHoraBR(os.inicio)],
+        ["Término", dataHoraBR(os.termino)],
+      ],
+    });
+
+    y = desenharSecaoTexto(doc, y, "Defeito relatado", os.defeitoRelatado);
+    y = desenharSecaoTexto(doc, y, "Diagnóstico / Serviço executado", os.servicoExecutado);
+    y = desenharTabelaPecas(doc, y, os);
+    y = desenharSecaoTexto(doc, y, "Observações", os.observacoes);
+    desenharAssinaturas(doc, y, os);
+
+    const garantia = textoGarantia(os);
+    const totalPaginas = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPaginas; i++) {
+      doc.setPage(i);
+      desenharRodape(doc, garantia);
+    }
+
+    return doc;
+  }
+
+  async function baixarOS(os) {
+    const doc = await gerarDocumentoOS(os);
+    doc.save(nomeArquivo(os.numero));
+  }
+
+  return { gerarDocumento, baixar, gerarDocumentoOS, baixarOS };
 })();
